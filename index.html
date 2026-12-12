@@ -1,44 +1,9 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>星跳现场 · 应援节拍</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>前排应援模拟器 · 原站简体中文</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0c0920;color:white;font:16px system-ui;text-align:center;overflow:hidden;user-select:none}canvas{position:fixed;inset:0;z-index:-1}header,footer{position:fixed;left:50%;transform:translateX(-50%);width:min(94%,760px)}header{top:4%;display:flex;justify-content:space-between;align-items:center}b{font-size:22px;letter-spacing:2px}small{display:block;color:#d4c4ec;font-size:12px;margin-top:5px}footer{bottom:max(3%,env(safe-area-inset-bottom))}button,select{border:1px solid #ffffff45;border-radius:18px;padding:12px;background:#282040;color:white;font:bold 15px system-ui;touch-action:manipulation;cursor:pointer}button:active{transform:scale(.95)}nav{display:flex;gap:8px;margin-top:10px}nav button{flex:1}#go{background:#afffe2;color:#12132c;flex:1.5}#go small{color:#16564b}#tip{position:fixed;top:16%;width:100%;font-weight:bold;color:#afffe2}#score{font:bold 24px monospace;color:#ffe68f}#bar{height:5px;border-radius:9px;background:#afffe2;margin:10px auto;box-shadow:0 0 16px turquoise}select{padding:8px}
+*{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 75% 0%,#392953,transparent 55%),#100f19;font:16px/1.7 system-ui,sans-serif;min-height:100svh}main{width:min(560px,90%);margin:auto;padding:9vh 0 5vh}header{display:flex;align-items:center;gap:10px;color:#94fadd;font:bold 12px monospace;letter-spacing:2px}i{background:#94fadd;box-shadow:0 0 18px #94fadd;width:9px;height:9px;border-radius:50%}h1{font-size:clamp(30px,7vw,46px);line-height:1.18;margin:26px 0 12px}p,li{color:#cecbdc}a{color:#98fadd;text-underline-offset:4px}section{padding:22px 24px;border-radius:22px;background:#ffffff08;border:1px solid #ffffff23;margin:28px 0 20px}h2{font-size:18px;margin:0}ol{padding-left:24px;margin:14px 0 24px}li{margin-bottom:10px}nav{display:grid;gap:10px}nav a{display:block;text-align:center;text-decoration:none;color:#fff;border:1px solid #ffffff40;border-radius:12px;padding:12px;font-weight:650}nav a:first-child{color:#10241e;background:#94fadd}a:hover{filter:brightness(1.13)}small,details{font-size:14px;color:#aaa7bd}summary{cursor:pointer;color:#ddd9ee}footer{margin-top:26px;display:flex;gap:20px;font-size:14px}
 </style>
-<canvas></canvas><header><div><b>星跳现场</b><small>STAR BEAT / 01</small></div><div><span id="score">0000</span><small id="combo">连击 0</small></div><button id="sound">节拍音 关</button></header>
-<div id="tip">等光环重合，按空格起跳</div>
-<footer><select aria-label="速度"><option>90 BPM</option><option selected>120 BPM</option><option>150 BPM</option></select> <button id="color">换应援色</button> <button id="reset">重来</button><div id="bar"></div>
-<nav><button id="left">左挥<small>F</small></button><button id="go">起跳<small>SPACE</small></button><button id="right">右挥<small>J</small></button></nav></footer>
-<script>
-const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),colors=['#ff79bd','#76eaff','#ffe078','#bf96ff','#80ffd1'];
-let w,h,u,period=500,start=performance.now(),last=-1,hit=-1,n=0,points=0,tint=0,audio,on=false,jump=-999,l=-999,r=-999;
-function size(){w=innerWidth;h=innerHeight;u=Math.min(w/420,h/760);let d=Math.min(devicePixelRatio,2);c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';g.setTransform(d,0,0,d,0,0)}
-size();window.onresize=size;
-function line(x,y,X,Y,color,width){g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
-function circle(x,y,r,color,stroke=0){g.beginPath();g.arc(x,y,r,0,7);if(stroke){g.strokeStyle=color;g.lineWidth=stroke;g.stroke()}else{g.fillStyle=color;g.fill()}}
-function person(x,y,s,col,angle,other,star){
- g.save();g.translate(x,y);g.scale(s,s);let suit=star?col:'#19152f';
- for(let k of [-1,1]){line(k*5,-22,k*9,0,suit,7);let a=k<0?angle:other,X=k*(10+19*Math.sin(a)),Y=-36-19*Math.cos(a);line(k*6,-36,X,Y,suit,6);if(!star){g.shadowBlur=10;g.shadowColor=col;line(X,Y,X+k*7*Math.sin(a),Y-15,col,4);g.shadowBlur=0}}
- line(0,-36,0,-19,suit,18);circle(0,-51,12,star?'#ffe0d4':'#100e22');if(star){circle(0,-58,10,'#382044');circle(-4,-50,1.5,'#23132d');circle(4,-50,1.5,'#23132d')}else line(-6,-34,6,-34,col,2);g.restore()
-}
-function update(){$('#score').textContent=String(points).padStart(4,'0');$('#combo').textContent='连击 '+n}
-function act(id){let t=performance.now();if(id==='left')l=t;else if(id==='right')r=t;else jump=t;
- let beat=Math.round((t-start)/period),diff=t-start-beat*period;if(hit===beat)return;
- if(Math.abs(diff)<period*.23){hit=beat;n++;let good=Math.abs(diff)<period*.11;points+=good?100:50;$('#tip').textContent=good?'完美！ +100':'跟上了 +50'}else{n=0;$('#tip').textContent=diff<0?'稍早了':'稍晚了'}update()}
-for(let id of ['go','left','right'])$('#'+id).onclick=()=>act(id);
-window.onkeydown=e=>{if(e.target.tagName==='SELECT')return;let id={Space:'go',KeyF:'left',KeyJ:'right'}[e.code];if(id){e.preventDefault();if(!e.repeat)act(id)}};
-$('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();on=!on;$('#sound').textContent='节拍音 '+(on?'开':'关')};
-$('#color').onclick=()=>tint=(tint+1)%5;
-$('#reset').onclick=()=>{start=performance.now();n=points=0;last=hit=-1;update();$('#tip').textContent='等光环重合，按空格起跳'};
-$('select').onchange=e=>{period=60000/parseInt(e.target.value);e.target.blur();$('#reset').click()};
-function draw(t){
- let beat=Math.max(0,(t-start)/period),b=Math.floor(beat),p=beat-b,v=Math.sin(p*Math.PI),m=w/2,y=h*.46;
- if(last!==b){last=b;if(hit<b-1&&n){n=0;update();$('#tip').textContent='跟着光环，继续！'}if(on){let o=audio.createOscillator(),a=audio.createGain();o.frequency.value=b%4?660:990;a.gain.value=.09;a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.07);o.connect(a).connect(audio.destination);o.start();o.stop(audio.currentTime+.08)}}
- let bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0a081c');bg.addColorStop(.46,'#552480');bg.addColorStop(.8,'#100e23');g.fillStyle=bg;g.fillRect(0,0,w,h);
- for(let i=-3;i<=3;i++){let x=m+i*87*u,X=x+Math.sin(beat*.8+i)*125*u;g.fillStyle=colors[i+3===6?1:(i+3)%5]+'27';g.beginPath();g.moveTo(x,h*.215);g.lineTo(X-70*u,y);g.lineTo(X+70*u,y);g.fill();circle(x,h*.215,5*u,'white')}
- for(let i=-20;i<=20;i++)line(m+i*13*u,y-8*u,m+i*13*u,y-(15+27*Math.abs(Math.sin(i*.4+beat)))*u,'#ffa6fe66',6*u);
- for(let i=-2;i<=2;i++)person(m+i*74*u,y-9*v*u,1.22*u,colors[i+2],.8+v,1.8-v,true);
- line(0,y,w,y,'#f9b6ff',4*u);
- for(let j=0;j<3;j++)for(let i=-Math.ceil(w/(86*u));i<=Math.ceil(w/(86*u));i++){if(j===2&&i===0)continue;person(m+(i*43+j%2*19)*u,y+(91+j*41-14*v)*u,u*(1+j*.2),colors[Math.abs(i+j)%5],.6+.5*Math.sin(beat*3+i),.5,false)}
- let f=Math.max(0,Math.min(1,(t-jump)/340));person(m,y+(178-54*Math.sin(Math.PI*f))*u,1.9*u,colors[tint],t-l<300?1.4:.2,t-r<300?1.4:.2,false);
- let cy=h*.275;circle(m,cy,21*u,'#ffffff',2);circle(m,cy,(21+28*(1-p))*u,'#afffe2',3);circle(m,cy,(5+10*(1-p)**5)*u,'#afffe2');
- $('#bar').style.width=(100*p)+'%';requestAnimationFrame(draw)}
-requestAnimationFrame(draw)
-</script></html>
+<main><header><i></i>MASAI / 简体中文</header><h1>前排应援模拟器</h1><p>在日文原站上自动翻译菜单、动作和操作说明。游戏仍由原站运行。</p>
+<section><h2>首次使用，安装一次</h2><ol><li>用支持用户脚本的浏览器打开本页，安装并启用 <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey</a>。已安装可跳过。</li><li>点击下方「安装中文脚本」，在弹出的安装页确认。</li><li>回到这里，点击「打开原站」。以后在同一浏览器打开本链接，会自动跳转到原站并汉化。</li></ol>
+<nav><a href="./MasaiZH.user.js" target="_blank" rel="noopener">安装中文脚本 ↗</a><a href="https://letsmasai.omanchos.com/">打开原站 →</a></nav></section>
+<details><summary>看到代码，或原站仍是日文？</summary><p>请确认脚本管理器已启用，允许它在原站和本入口运行，并检查浏览器扩展设置里的「允许用户脚本」选项。安装后刷新原站。微信等内置浏览器请切换到已安装脚本的浏览器。</p><p>不便安装扩展时，可在原站使用浏览器自带的翻译功能，译文会有所不同。</p></details>
+<footer><a href="https://github.com/ddesiccantt/masai-zh/blob/main/MasaiZH.user.js">查看脚本源码</a><small>非官方翻译 · 部分文字可能保留日文</small></footer></main></html>
